@@ -90,6 +90,7 @@ export function playCardToSlot(state, handIndex, slotIndex, hooks = {}) {
 
   const combos = evaluateTrackCombos(state.player.track, state.passes);
   state.playerCombos = combos;
+  state.rivalCombos = evaluateTrackCombos(state.rival.track, []);
   if (combos.cascadeCount > state.stats.bestCascade) {
     state.stats.bestCascade = combos.cascadeCount;
   }
@@ -277,6 +278,7 @@ function wearFullTrack(side, turn) {
 }
 
 function finishVictory(state, combos, hooks) {
+  state.dragging = null;
   state.phase = 'victory';
   state.screen = 'victory';
   state.score += state.player.hull * 35 + 400;
@@ -295,13 +297,14 @@ function finishVictory(state, combos, hooks) {
 }
 
 function finishDefeat(state, hooks) {
+  state.dragging = null;
   state.phase = 'defeat';
   state.screen = 'defeat';
   if (!state.lastFatalCandidate) {
-    const fallback = state.rival.track.find(Boolean) || state.rival.hand[0];
+    const fallback = state.rival.track.find(Boolean) || state.rival.hand[0] || state.catalog[0];
     state.lastFatalCandidate = {
       card: fallback,
-      damage: 6,
+      damage: fallback?.power || 6,
       slot: 2,
     };
   }

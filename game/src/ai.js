@@ -96,13 +96,14 @@ export function executeRivalTurn(state, hooks = {}) {
   const rival = state.rival;
   let plan = state.rivalTelegraph;
 
-  // Verify telegraphed card is still in rival hand; otherwise replan cleanly
-  if (!plan || !rival.hand.includes(plan.card)) {
+  // Verify telegraphed card is still in rival hand by uid (survives Undo cloning!)
+  let hi = plan?.card ? rival.hand.findIndex((c) => c.uid === plan.card.uid) : -1;
+  if (!plan || hi < 0) {
     plan = planRivalTelegraph(state);
+    hi = plan?.card ? rival.hand.findIndex((c) => c.uid === plan.card.uid) : -1;
   }
   if (!plan) return { playedCard: null, slot: -1 };
 
-  const hi = rival.hand.indexOf(plan.card);
   if (hi >= 0) rival.hand.splice(hi, 1);
 
   const slot = plan.slot;

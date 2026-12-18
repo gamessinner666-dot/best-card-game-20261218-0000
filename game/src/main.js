@@ -1,89 +1,84 @@
-// GRAND EXPRESS — Entry point, RAF loop, texture pre-bake, and module orchestration.
-// Outline-first import order: rules -> combos -> ai -> tableRenderer -> cardArt -> anim -> screens -> audio -> input -> state -> shots.
+// GRAND EXPRESS — Entry point, offline art loader, RAF loop, and module orchestration.
 
 import { playCardToSlot, resolveEndTurn, stokeCardIntoFirebox } from './rules.js';
 import { evaluateTrackCombos } from './combos.js';
 import { planRivalTelegraph } from './ai.js';
+import { CardAnimator } from './cardAnimator.js';
+import { ExpressSoundEngine } from './soundEngine.js';
+import { preloadCardAssets, renderCardBack } from './cardRenderer.js';
 import { getTableBackdrop, renderPlayTable } from './tableRenderer.js';
-import { getCardBackCanvas } from './cardArt.js';
-import { createAnimator } from './anim.js';
 import {
   renderDefeatScreen,
   renderRulesOverlay,
   renderTitleScreen,
   renderVictoryScreen,
 } from './screens.js';
-import { createAudioEngine } from './audio.js';
 import { bindInput } from './input.js';
 import { createInitialState, LAYOUT } from './state.js';
-import { applyDeterministicShot } from './shots.js';
+import { loadTourScenario } from './tourScenarios.js';
 
-function bootGrandExpress() {
+export async function bootGrandExpress() {
   const canvas = document.getElementById('express-table');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
 
-  // Pre-bake physical mahogany & baize textures once at startup
+  // Pre-load local 1928 Art-Deco painted assets & pre-bake baize texture
+  await preloadCardAssets();
   getTableBackdrop();
-  getCardBackCanvas(LAYOUT.deckRect.w, LAYOUT.deckRect.h);
+  renderCardBack(LAYOUT.deckRect.w, LAYOUT.deckRect.h);
 
   const state = createInitialState(19281218);
-  const anim = createAnimator();
-  const audio = createAudioEngine();
+  const anim = new CardAnimator();
+  const audio = new ExpressSoundEngine();
+  let lastTs = performance.now();
 
   const hooks = {
     onDeal(card, idx) {
-      anim.spawnDeal(card, idx);
-      audio.dealSlide();
+      anim.dealHand(card, idx);
+      audio.playDealSlide();
     },
     onPlace(card, slotIndex, combos) {
+      anim.slideCardToSlot(card, slotIndex);
+      audio.playCardSnap();
       const cx = LAYOUT.slotsX[slotIndex] + LAYOUT.slotW / 2;
-      const cy = LAYOUT.playerRowY + LAYOUT.slotH / 2;
-      audio.cardSnap();
-      anim.triggerShake(3.2);
-      anim.spawnSparks(cx, cy, '#FCE49C', 14);
       if (combos.cascadeCount >= 2) {
-        audio.couplerClink(combos.cascadeCount);
+        audio.playCouplerClink(combos.cascadeCount);
         anim.spawnFloater(cx, LAYOUT.playerRowY - 12, `CASCADE ×${combos.cascadeCount}!`, '#FCE49C');
       }
       if (combos.straightLen >= 3) {
-        anim.spawnFloater(620, 318, `STRAIGHT +${combos.straightBonus}!`, '#F59B42');
+        anim.spawnFloater(590, 314, `STRAIGHT +${combos.straightBonus}!`, '#FFAE52');
       }
     },
     onRivalPlace(card, slotIndex) {
-      anim.triggerFlip(`rival-${slotIndex}`);
-      audio.cardFlip();
+      anim.flipManifestCard(`rival-${slotIndex}`);
+      audio.playCardFlip();
       const cx = LAYOUT.slotsX[slotIndex] + LAYOUT.slotW / 2;
-      anim.spawnSparks(cx, LAYOUT.rivalRowY + LAYOUT.slotH / 2, '#E85D47', 12);
+      anim.spawnClashSparks(cx, LAYOUT.rivalRowY + LAYOUT.slotH / 2, '#FF5D47', 14);
     },
     onUncouple(slotIndex) {
       const cx = LAYOUT.slotsX[slotIndex] + LAYOUT.slotW / 2;
-      anim.spawnSparks(cx, LAYOUT.rivalRowY + LAYOUT.slotH / 2, '#28A06F', 18);
-      anim.spawnFloater(cx, LAYOUT.rivalRowY + 40, 'UNCOUPLED!', '#66E3A8');
-      audio.couplerClink(4);
+      anim.spawnClashSparks(cx, LAYOUT.rivalRowY + LAYOUT.slotH / 2, '#34C98E', 20);
+      anim.spawnFloater(cx, LAYOUT.rivalRowY + 42, 'UNCOUPLED!', '#66F0B4');
+      audio.playCouplerClink(4);
     },
     onStoke(card, steamGain, coalGain) {
-      audio.stokeCoal();
-      anim.triggerShake(2.4);
-      anim.spawnSparks(134, 376, '#E86A2C', 18);
-      anim.spawnFloater(134, 326, `+${steamGain} STEAM · +${coalGain} COAL`, '#FFBE6B');
+      audio.playStokeCoal();
+      anim.snapIntoTrack(129, 360, '#FF7B38');
+      anim.spawnFloater(129, 316, `+${steamGain} STEAM · +${coalGain} COAL`, '#FFBE6B', 15);
     },
     onClash(side, attack, result) {
       if (attack <= 0) return;
-      audio.clashHit();
-      anim.triggerShake(result.hullDamage >= 6 ? 5.2 : 3.0);
-      if (side === 'player') {
-        anim.spawnFloater(508, 72, `-${result.hullDamage} HULL`, '#F2D388');
-      } else {
-        anim.spawnFloater(160, 628, `-${result.hullDamage} HULL`, '#F78A74');
-      }
+      audio.playClashImpact();
+      anim.shakeMag = Math.max(anim.shakeMag, result.hullDamage >= 6 ? 5.5 : 3.2);
+      if (side === 'player') anim.spawnFloater(490, 74, `-${result.hullDamage}`, '#FF7B54', 26);
+      else anim.spawnFloater(148, 636, `-${result.hullDamage}`, '#FF6B4A', 24);
     },
     onVictory() {
-      anim.seedVictoryRibbons(false);
-      audio.victoryFlourish();
+      anim.launchVictoryFlourish(false);
+      audio.playVictoryFlourish();
     },
     onDefeat() {
-      audio.defeatToll();
+      audio.playDefeatToll();
     },
     onResumeLoop() {
       lastTs = performance.now();
@@ -93,14 +88,11 @@ function bootGrandExpress() {
 
   bindInput(canvas, state, anim, audio, hooks);
 
-  // Support deterministic ?shot=1..4 capture states directly from URL query
   const params = new URLSearchParams(window.location.search);
   const shotParam = Number(params.get('shot'));
   if (shotParam >= 1 && shotParam <= 4) {
-    applyDeterministicShot(state, anim, shotParam);
+    loadTourScenario(state, anim, shotParam);
   }
-
-  let lastTs = performance.now();
 
   function frame(ts) {
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
@@ -119,21 +111,14 @@ function bootGrandExpress() {
       renderTitleScreen(ctx, state);
     } else {
       renderPlayTable(ctx, state, anim);
-      if (state.screen === 'victory') {
-        renderVictoryScreen(ctx, state, anim);
-      } else if (state.screen === 'defeat') {
-        renderDefeatScreen(ctx, state);
-      } else if (state.showRules) {
-        renderRulesOverlay(ctx);
-      }
+      if (state.screen === 'victory') renderVictoryScreen(ctx, state, anim);
+      else if (state.screen === 'defeat') renderDefeatScreen(ctx, state);
+      else if (state.showRules) renderRulesOverlay(ctx);
     }
 
-    if (!state.isStaticShot) {
-      requestAnimationFrame(frame);
-    }
+    if (!state.isStaticShot) requestAnimationFrame(frame);
   }
 
-  // Expose lightweight debug hooks for local testing
   window.__GRAND_EXPRESS__ = {
     state,
     playCardToSlot,

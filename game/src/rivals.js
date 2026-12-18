@@ -51,7 +51,7 @@ export const CONTINENTAL_RIVALS = [
     ai: { aggro: 1.35, armor: 1.15, disrupt: 1.1, cascade: 1.35 },
     portrait: { coat: '#381B1E', hat: '#1A1416', skin: '#E4C2A6', accent: '#F2D388', stache: 'imperial', monocle: true },
     quote: 'Your couplings snapped on the mountain grade.',
-    counterHint: 'Play Brake in Slot III before Ironclad Ram lands, or Signal-shift your Salon carriage clear.',
+    counterHint: 'Uncouple Slot III with Signal (Switch Lock) or fire an Express Straight before Ironclad Ram lands.',
   },
   {
     code: 'BUD',

@@ -168,13 +168,17 @@ export function evaluateTrackCombos(track, passes = []) {
     totalPierce,
     labels,
     headline:
-      cascadeCount >= 2
-        ? `CASCADE ×${cascadeCount} · +${cascadeBonus + straightBonus} EXPRESS`
-        : straightLen >= 3
-          ? `EXPRESS STRAIGHT · +${straightBonus} PIERCE`
-          : hasEndPair
-            ? `ENGINE-CABOOSE · +${endPairArmor} ARMOR`
-            : '',
+      straightLen === 4 && cascadeCount >= 2
+        ? `FULL STRAIGHT ×4 · +${cascadeBonus + straightBonus} EXPRESS`
+        : cascadeCount >= 2 && straightLen >= 3
+          ? `CASCADE ×${cascadeCount} + STRAIGHT · +${cascadeBonus + straightBonus}`
+          : cascadeCount >= 2
+            ? `CASCADE ×${cascadeCount} · +${cascadeBonus} EXPRESS`
+            : straightLen >= 3
+              ? `EXPRESS STRAIGHT · +${straightBonus} PIERCE`
+              : hasEndPair
+                ? `ENGINE-CABOOSE · +${endPairArmor} ARMOR`
+                : '',
   };
 }
 

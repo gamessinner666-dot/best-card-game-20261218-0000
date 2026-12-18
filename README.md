@@ -8,7 +8,7 @@
 
 - **144 distinct Carriage & Switch cards** across 4 color-and-shape suits (Steam Wheel, Brake Shield, Salon Starburst, Signal Chevron)
 - **10 Continental Tour Rivals**, **24 Brass Passes**, **12 Switchyard Puzzles**, and **3 Modes** (Continental Tour, Quick Express, Switchyard Puzzles)
-- **100% offline zero-dependency Canvas 2D & WebAudio**: offscreen-baked mahogany & woven emerald baize table, diagonal afternoon sunbeam, carved linocut card illustrations, spring-damper physics, 3D card flips, and procedural foley
+- **100% offline zero-dependency Canvas 2D & WebAudio**: 12 bespoke 1928 Art-Deco oil-painted carriage cards, portraits, and twilight viaduct artwork, emerald-velvet baize table with circular brass clash dials, spring-damper card snap/flip physics, celebratory sunburst flourish, and procedural foley
 
 ## Run it
 
